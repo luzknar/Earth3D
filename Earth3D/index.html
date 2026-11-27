@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>지구 3D 모델</title>
+<style>
+body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f4; }
+canvas { background: #101522; max-width: 95%; height: auto; }
+button, label { margin: 6px; }
+.controls { margin: 10px; }
+</style>
+</head>
+<body>
+<h2>지구 3D 모델</h2>
+<canvas id="gl-canvas" width="700" height="560"></canvas>
+<div class="controls">
+<button id="rotate">회전 정지</button>
+<button id="light">광원 이동 시작</button>
+<button id="reset">초기화</button><br>
+<label>회전 속도 <input id="speed" type="range" min="0" max="3" step="0.1" value="1"></label>
+<label>지형 높이 <input id="height" type="range" min="0" max="120" value="65"></label>
+</div>
+<p>마우스를 드래그하여 지구의 방향을 바꿀 수 있습니다.</p>
+<p id="message"></p>
+<script id="vertex-shader" type="x-shader/x-vertex">
+attribute vec3 vPosition;
+attribute vec3 vNormal;
+attribute vec2 vTexCoord;
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+varying vec3 N, P;
+varying vec2 fTexCoord;
+void main() {
+    vec4 pos = modelViewMatrix * vec4(vPosition, 1.0);
+    P = pos.xyz;
+    N = (modelViewMatrix * vec4(vNormal, 0.0)).xyz;
+    fTexCoord = vTexCoord;
+    gl_Position = projectionMatrix * pos;
+}
+</script>
+<script id="fragment-shader" type="x-shader/x-fragment">
+precision mediump float;
+uniform sampler2D earthTexture;
+uniform vec3 lightPosition;
+varying vec3 N, P;
+varying vec2 fTexCoord;
+void main() {
+    vec3 normal = normalize(N);
+    vec3 L = normalize(lightPosition);
+    vec3 E = normalize(-P);
+    vec3 H = normalize(L + E);
+    vec3 color = texture2D(earthTexture, fTexCoord).rgb;
+    float Kd = max(dot(L, normal), 0.0);
+    float Ks = pow(max(dot(normal, H), 0.0), 30.0);
+    if (Kd <= 0.0) Ks = 0.0;
+    vec3 ambient = 0.13 * color;
+    vec3 diffuse = 0.95 * Kd * color;
+    vec3 specular = vec3(0.12 * Ks);
+    gl_FragColor = vec4(ambient + diffuse + specular, 1.0);
+}
+</script>
+<script src="earthData.js"></script>
+<script src="earth.js"></script>
+</body>
+</html>
